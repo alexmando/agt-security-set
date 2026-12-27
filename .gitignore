@@ -1,0 +1,46 @@
+# Python virtual environments
+.venv/
+.venv-1/
+.venv_old/
+venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Testing
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Local datasets
+data/snap/
+
+# Build artifacts
+dist/
+build/
+
+# LaTeX temporary files
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+
+# Local environment variables
+.env
