@@ -1,0 +1,27 @@
+% Preview only. The shared main.tex should input the section directly.
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=24mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor,fancyhdr}
+\definecolor{navy}{HTML}{153752}
+\definecolor{teal}{HTML}{006D69}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{navy}ALGORITHMIC GAME THEORY \quad / \quad 2026--27}
+\fancyhead[R]{\small\sffamily\color{teal}NETWORK SECURITY SETS}
+\fancyfoot[L]{\small\sffamily\color{navy}University of Calabria \quad / \quad Coalitional model}
+\fancyfoot[R]{\sffamily\color{teal}\thepage}
+\linespread{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\newcommand{\agtPreviewBreak}{\clearpage}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{0pt}{-2ex}{.6ex}{\color{navy}\LARGE\sffamily\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{0pt}{-2ex}{.5ex}{\color{teal}\large\sffamily\bfseries}}
+\makeatother
+\begin{document}
+\setcounter{section}{3}
+\input{sections/04_coalitional}
+\begingroup\small
+\bibliographystyle{unsrt}
+\bibliography{coalitional}
+\endgroup
+\end{document}
