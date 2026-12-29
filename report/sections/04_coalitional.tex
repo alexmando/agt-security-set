@@ -1,0 +1,135 @@
+% KAN-68 / REP-04. Requires amsmath, amssymb, booktabs.
+% Include after the strategic section. Labels and bibliography keys are prefixed.
+% KAN-31: analysis. KAN-32/33: implemented. KAN-34/35: design only.
+\providecommand{\agtPreviewBreak}{}
+\section{Coalitional model for network security}
+\label{sec:agt-coalitional}
+
+A node may protect many links on its own and add no protection once its neighbours have joined. How much credit should it receive? We measure the gain from adding the node to different coalitions. The choice of what counts as a gain determines which nodes receive credit.
+
+\subsection{Four measures of protection}
+Let $G=(V,E)$ be a simple undirected graph with $n=|V|$ nodes and $m=|E|$ edges. Each node is a player. A coalition $C\subseteq V$ consists of the nodes that install protection. Write $N(i)$ for the neighbours of $i$ and $d_i=|N(i)|$. Define
+\[
+ F(C)=\{e\in E:e\cap C\ne\varnothing\},\qquad
+ Q(C)=\{i\in V:i\in C\text{ or }N(i)\subseteq C\}.
+\]
+An uncovered edge has both endpoints outside $C$, and each endpoint then has a neighbour outside $C$. Conversely, any node outside $Q(C)$ witnesses such an edge. Thus $F(C)=E$ exactly when $Q(C)=V$. Both conditions characterize a network security set.
+
+We implement four scores on the same player set. Each score defines a transferable-utility game after subtracting the empty coalition's score if necessary.
+\begin{align}
+ v_1(C)&=|F(C)|, &&\text{controlled links},\label{eq:agt-v1}\\
+ v_2(C)&=|F(C)|-\alpha |C|, &&\text{net benefit},\quad\alpha\ge 0,\\
+ v_3(C)&=|Q(C)|/n, &&\text{fraction of secure nodes},\quad n>0,\\
+ v_4(C)&=\mathbf{1}\{F(C)=E\}, &&\text{complete coverage}.\label{eq:agt-v4}
+\end{align}
+The first score rewards each protected link once. The second can decrease when an additional player covers too few new links to offset the cost. The third counts a node outside the coalition only when its last unprotected neighbour joins. The fourth rewards only the transition to complete coverage.
+
+\subsection{What changes on a three-node path?}
+On the path $A$--$B$--$C$, selecting $B$ alone covers both edges. Selecting both endpoints also covers them, at twice the cost. The table shows raw scores with $\alpha=1/2$. Symmetric cases are grouped.
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Coalition & $v_1$ & $v_2$ & $v_3$ & $v_4$\\
+\midrule
+$\varnothing$ & 0 & 0 & 0 & 0\\
+$\{A\}$ or $\{C\}$ & 1 & $1/2$ & $1/3$ & 0\\
+$\{B\}$ & 2 & $3/2$ & 1 & 1\\
+Any pair & 2 & 1 & 1 & 1\\
+$V$ & 2 & $1/2$ & 1 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Boundary cases.} Isolated nodes are already secure. With $z$ isolated nodes and $n>0$, $v_3(\varnothing)=z/n$. We return zero for $v_3$ on the empty graph. On edgeless graphs every coalition is a cover, so $v_4$ is constant at one. Subtracting $v(\varnothing)$ leaves every marginal contribution unchanged.
+
+\agtPreviewBreak
+\subsection{Individual credit and the effect of a uniform cost}
+Let $P_i$ denote the players preceding $i$ in a uniformly random ordering of $V$. The Shapley value~\cite{agtShapley1953} averages the marginal contribution over these orderings:
+\begin{equation}
+ \phi_i(v)=\mathbb E\big[v(P_i\cup\{i\})-v(P_i)\big].
+ \label{eq:agt-marginal}
+\end{equation}
+In any fixed ordering, successive gains telescope from the empty coalition to $V$. Taking expectations proves efficiency, $\sum_{i\in V}\phi_i(v)=v(V)-v(\varnothing)$. Linearity of expectation gives additivity across games on the same players.
+
+\textbf{Proposition 1 (edge coverage and cost).} For every $i\in V$,
+\begin{equation}
+ \phi_i(v_1)=\frac{d_i}{2},\qquad
+ \phi_i(v_2)=\frac{d_i}{2}-\alpha .
+ \label{eq:agt-degree}
+\end{equation}
+\textit{Proof.} For each edge $e=\{u,w\}$ define $v_e(C)=\mathbf{1}\{e\cap C\ne\varnothing\}$. Every player other than $u,w$ has zero marginal contribution. The endpoints are symmetric, and the first of them to join earns the unit of credit. Each therefore receives $1/2$ in expectation. Since $v_1=\sum_{e\in E}v_e$, additivity gives $d_i/2$. The marginal cost of adding $i$ is always $\alpha$, which proves the second identity. \hfill$\square$
+
+\textbf{Implication for the comparison.} Although the cost changes the relative values of coalitions of different sizes, it shifts every player's score by the same amount. With exact arithmetic and identical tie-breaking, both games induce the same deletion order. A degree-based ordering provides a control for this comparison.
+
+\subsection{A local formula for the secure fraction}
+The third score can distinguish vertices of equal degree. Its value depends on how easily a player can complete the protection of a neighbour.
+
+\textbf{Proposition 2.} For $n>0$, the raw fraction in $v_3$ yields
+\begin{equation}
+ \phi_i(v_3)=\frac{1}{n}\left(\frac{d_i}{d_i+1}
+ +\sum_{j\in N(i)}\frac{1}{d_j(d_j+1)}\right).
+ \label{eq:agt-local}
+\end{equation}
+\textit{Proof.} Decompose $|Q(C)|$ into one indicator for each secure node. Player $i$ secures itself on entry unless all its neighbours precede it. It is last among its $d_i+1$ local players with probability $1/(d_i+1)$, giving the first term.
+
+For a neighbour $j$, the entry of $i$ changes $j$'s indicator exactly when $j$ is still absent and all its other neighbours have joined. In the relative order of $\{j\}\cup N(j)$, this places $j$ last and $i$ second to last. The probability is $1/[(d_j+1)d_j]$. No other indicator can change. Summing and dividing by $n$ proves the formula. \hfill$\square$
+
+For example, on $A$--$B$--$C$--$D$--$E$, the degree-two nodes $B$ and $C$ tie under $v_1$. Under $v_3$, $B$ scores $4/15$ and $C$ scores $1/5$. Securing the leaf $A$ requires only $B$. All three identities can be evaluated in $O(n+m)$ time by scanning degrees and adjacency lists.
+
+\agtPreviewBreak
+\subsection{Exact computation by coalition enumeration}
+We use a single exact algorithm for all four scores. This provides a reference for games without a known closed form and an independent check of the local formulas. For a fixed player $i$ and predecessor set $S$ of size $k$, precisely $k!(n-k-1)!$ permutations put the members of $S$ before $i$ and all other players after it. Grouping the terms in Eq.~\eqref{eq:agt-marginal} gives
+\begin{equation}
+ \phi_i(v)=\sum_{S\subseteq V\setminus\{i\}}
+ \frac{v(S\cup\{i\})-v(S)}{n\binom{n-1}{|S|}} .
+ \label{eq:agt-exact}
+\end{equation}
+For $n=3$, the empty and full predecessor sets each have probability $1/3$. Each of the two singleton sets has probability $1/6$. Averaging all four sets equally would give the wrong distribution.
+
+\textbf{Implementation.} The function \texttt{exact\_shapley} assigns one bit to each node in graph iteration order. A set bit indicates membership. The returned dictionary uses the original node labels. The following steps apply for $n>0$.
+\begin{enumerate}
+\item Evaluate the score of each of the $2^n$ coalitions once and store it at the corresponding integer index. Precompute the $n$ weights in Eq.~\eqref{eq:agt-exact}.
+\item[$\bullet$] For each node $i$, visit the $2^{n-1}$ masks with its bit unset. Setting that bit gives the index of the enlarged coalition.
+\item Subtract the cached scores, multiply by the weight for the number of set bits, and accumulate with \texttt{math.fsum} to reduce floating-point error.
+\end{enumerate}
+If $C_v$ bounds the time for one score evaluation, the total time is $O((n+C_v)2^n)$ with $O(2^n)$ auxiliary storage. A configurable guard rejects $n>18$ by default before allocating the cache. An empty graph returns an empty dictionary.
+
+\subsection{Validation against independent calculations}
+The table reports exact scores on the three-node path with $\alpha=1/2$. For $v_4$, $B$ completes coverage if it arrives first or second. If it arrives last, both edges are already protected. This explains its probability of $2/3$.
+\begin{center}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Player & $\phi(v_1)$ & $\phi(v_2)$ & $\phi(v_3)$ & $\phi(v_4)$\\
+\midrule
+$A$ & $1/2$ & 0 & $2/9$ & $1/6$\\
+$B$ & 1 & $1/2$ & $5/9$ & $2/3$\\
+$C$ & $1/2$ & 0 & $2/9$ & $1/6$\\
+\midrule
+Total & 2 & $1/2$ & 1 & 1\\
+\bottomrule
+\end{tabular}
+\end{center}
+The score tests cover all $64$ labelled simple graphs on four vertices and all $16$ coalitions per graph. A separate test checks Eq.~\eqref{eq:agt-exact} against direct permutation averages on a disconnected five-node graph. We also compared Eq.~\eqref{eq:agt-local} with enumeration on every labelled simple graph of orders one through five. Across $1{,}099$ graphs and $5{,}405$ player scores the largest absolute discrepancy was below $10^{-12}$.
+
+\agtPreviewBreak
+% KAN-34/35: update implementation status only after testing the solvers.
+\subsection{Sampling and extraction design}
+The following analysis specifies the next stage of the model. The numerical checks above cover the exact algorithm. Sampling accuracy and the quality of the extracted covers remain to be measured.
+
+\textbf{Permutation sampling.} Following the sampling approach of Castro et al.~\cite{agtCastro2009}, draw $T$ independent uniform permutations and average each player's marginal gains. Each permutation contributes one observation per player. Equation~\eqref{eq:agt-marginal} gives unbiasedness directly.
+
+\textbf{Incremental updates.} Start each permutation with all edges uncovered and let $r_j$ count the uncovered edges incident to node $j$. When $i$ enters, mark each still uncovered incident edge as covered and decrement both endpoint counters. The number of newly covered edges gives the $v_1$ gain. Subtract $\alpha$ for $v_2$.
+\begin{itemize}
+\item[$\bullet$] For $v_3$, count each endpoint whose counter changes from positive to zero and divide the count by $n$. An isolated node starts at zero and earns no credit.
+\item[$\bullet$] For $v_4$, track the global count of uncovered edges. Award one unit only to the player who reduces it from positive to zero. An edgeless graph has no such player.
+\end{itemize}
+Each adjacency list is scanned once per permutation and each edge changes state once. Including initialization, this gives $O(n+m)$ time per draw.
+
+\textbf{Simultaneous error bound for $v_4$.} Each gain belongs to $\{0,1\}$. For $n\ge1$ and $\varepsilon>0$, Hoeffding's inequality~\cite{agtHoeffding1963} bounds the error probability for one player by $2\exp(-2T\varepsilon^2)$. A union bound over players gives
+\[
+ \Pr\!\left(\max_i|\widehat\phi_i-\phi_i|\ge\varepsilon\right)
+ \le 2n\exp(-2T\varepsilon^2).
+\]
+Requiring this expression to be at most $\delta\in(0,1)$ yields
+$T\ge\lceil\ln(2n/\delta)/(2\varepsilon^2)\rceil$. Players may share the same draws. Close scores can still exchange ranks.
+
+\textbf{One-pass pruning lemma.} Start with $S=V$. Visit players in increasing score order with a fixed tie-break. Remove $i$ if $S\setminus\{i\}$ covers every edge. Each deletion preserves coverage. If a deletion fails, some edge $\{i,j\}$ has $j\notin S$. Every later subset still excludes $j$, so $i$ remains indispensable. The final set is therefore inclusion-minimal under any ranking. Approximation can change its size, but preserves this guarantee. \hfill$\square$
