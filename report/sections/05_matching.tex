@@ -1,0 +1,122 @@
+% KAN-38 / VEN-01 (ready for KAN-69 / REP-05). Requires amsmath, amssymb, booktabs.
+% Include after the coalitional section in the shared report. Labels are prefixed with agt-.
+\providecommand{\agtPreviewBreak}{}
+\section{Vendor assignment for minimal network security sets}
+\label{sec:agt-matching}
+
+Once a minimal network security set $S\subseteq V$ has been computed by either the strategic or the coalitional model, a central planner must assign the selected nodes to external security service vendors. Unlike the earlier stages, where nodes self-organize or share coalition credit to cover edges, the assignment stage is a centralized resource-allocation problem aimed at maximizing aggregate social welfare under budget and capacity constraints.
+
+\subsection{Problem instance and compatibility}
+Let $S\subseteq V$ be a minimal network security set with $n_S = |S|$ players, and let $\mathcal{K} = \{1,\dots,K\}$ be the set of available security vendors. Each player $i\in S$ has a positive integer budget $b_i \in \{1,\dots,100\}$. Each vendor $k\in\mathcal{K}$ offers a single security service characterized by:
+\begin{itemize}
+\item a unit price $p_k \in \{1,\dots,100\}$,
+\item a security level $q_k \in \{1,\dots,10\}$, and
+\item an integer capacity $\mathrm{cap}_k \in \mathbb{Z}_{\ge 0}$ in the capacitated setting (e.g.\ $\mathrm{cap}_k \in \{1,\dots,5\}$), or $\mathrm{cap}_k = +\infty$ in the uncapacitated setting.
+\end{itemize}
+A vendor $k$ is \emph{compatible} with player $i$ if and only if its price does not exceed the player's budget. This defines the bipartite compatibility graph $H = (S \cup \mathcal{K}, E_{\mathrm{comp}})$, where
+\begin{equation}
+ E_{\mathrm{comp}} = \{(i,k) \in S \times \mathcal{K} : p_k \le b_i\}.
+ \label{eq:agt-comp}
+\end{equation}
+Every player may be assigned to at most one compatible vendor, or left unmatched (denoted $\varnothing$) at baseline utility $0$. To quantify supply scarcity in the capacitated regime, we track the demand-to-capacity ratio
+\begin{equation}
+ \rho = \frac{|S|}{\sum_{k=1}^{K} \mathrm{cap}_k},
+ \label{eq:agt-capratio}
+\end{equation}
+with the convention $\rho = 0$ if $|S|=0$ and $\rho = +\infty$ if $|S|>0$ and $\sum_{k=1}^K \mathrm{cap}_k = 0$.
+
+\subsection{Three utility functions}
+For every compatible pair $(i,k)\in E_{\mathrm{comp}}$, the utility $u_{ik}$ balances the service quality $q_k$ against its cost relative to player $i$'s budget $p_k/b_i \in (0,1]$. We study three formulations:
+\begin{align}
+ u_{ik}^{\mathrm{lin}} &= \lambda\,\frac{q_k}{10} + (1-\lambda)\left(1 - \frac{p_k}{b_i}\right),
+ && \lambda \in [0,1] \quad\text{(linear, primary)}, \label{eq:agt-u-lin}\\
+ u_{ik}^{\mathrm{ql}} &= \theta\,q_k - \frac{p_k}{b_i},
+ && \theta \ge 0 \quad\text{(quasilinear)}, \label{eq:agt-u-ql}\\
+ u_{ik}^{\mathrm{mul}} &= \frac{q_k}{10}\left(1 - \frac{p_k}{b_i}\right),
+ && \text{(multiplicative)}. \label{eq:agt-u-mul}
+\end{align}
+Incompatible pairs $(i,k)\notin E_{\mathrm{comp}}$ are forbidden and never enter a feasible assignment. Table~\ref{tab:agt-utilities} summarizes the analytical properties of the three models.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of the three utility functions on compatible pairs $(i,k)\in E_{\mathrm{comp}}$.}
+\label{tab:agt-utilities}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Utility & Formula & Range on $E_{\mathrm{comp}}$ & Sign & Modeling role \\
+\midrule
+Linear & $\lambda\frac{q_k}{10} + (1-\lambda)(1-\frac{p_k}{b_i})$ & $[0,1]$ & $\ge 0$ & Tunable quality--savings trade-off \\
+Quasilinear & $\theta q_k - \frac{p_k}{b_i}$ & $[-1,\,10\theta)$ & Mixed & Standard economic form; VCG basis \\
+Multiplicative & $\frac{q_k}{10}(1-\frac{p_k}{b_i})$ & $[0,1)$ & $\ge 0$ & Strong complementarity (0 if $p_k=b_i$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A crucial distinction concerns the sign of $u_{ik}$. Both $u_{ik}^{\mathrm{lin}}$ and $u_{ik}^{\mathrm{mul}}$ are nonnegative on $E_{\mathrm{comp}}$, so any compatible match is at least as good as remaining unmatched. By contrast, the quasilinear utility $u_{ik}^{\mathrm{ql}}$ can be strictly negative even when $p_k \le b_i$ (whenever $\theta q_k < p_k/b_i$). Because leaving a player unmatched yields utility $0$, an optimal planner must never force a player into a negative-utility assignment.
+
+\agtPreviewBreak
+\subsection{Case 1: infinite vendor capacities}
+When each vendor can serve arbitrarily many players ($\mathrm{cap}_k = +\infty$ for all $k\in\mathcal{K}$), the allocation problem has no coupling constraints across players. The social welfare
+\[
+ W(a) = \sum_{i\in S : a(i)\ne \varnothing} u_{i,a(i)}
+\]
+separates into $|S|$ independent maximization problems.
+
+\textbf{Proposition 1 (optimality and equilibrium in Case 1).}
+\textit{Under infinite vendor capacities, assigning each player $i\in S$ to}
+\begin{equation}
+ a^*(i) =
+ \begin{cases}
+  \arg\max_{k : (i,k)\in E_{\mathrm{comp}},\, u_{ik} > 0} u_{ik}, & \text{if } \{k : (i,k)\in E_{\mathrm{comp}},\, u_{ik} > 0\} \ne \varnothing,\\
+  \varnothing, & \text{otherwise},
+ \end{cases}
+ \label{eq:agt-case1}
+\end{equation}
+\textit{maximizes social welfare in $O(|S|\cdot K)$ time. Moreover, $a^*$ is a dominant-strategy (and hence Pure Nash) equilibrium of the non-cooperative vendor-choice game, and its welfare $W^*_{\mathrm{inf}}$ upper-bounds the optimal welfare $W^*_{\mathrm{cap}}$ of any finite-capacity instance.}
+
+\textit{Proof.} Because there are no capacity constraints, a feasible assignment $a: S \to \mathcal{K}\cup\{\varnothing\}$ is simply a tuple of independent choices $a(i) \in \{k : (i,k)\in E_{\mathrm{comp}}\} \cup \{\varnothing\}$. For each $i\in S$, the contribution of player $i$ to $W(a)$ is bounded above by $\max\big(0, \max_{k:(i,k)\in E_{\mathrm{comp}}} u_{ik}\big)$, which is attained by $a^*(i)$. Evaluating this maximum scans $K$ vendors per player, giving $O(|S|\cdot K)$ time. Since player $i$'s payoff does not depend on the choices of $S\setminus\{i\}$, $a^*(i)$ is a best response regardless of others' actions, establishing dominant-strategy equilibrium. Finally, every feasible assignment under finite capacities is also feasible under infinite capacities, so $W^*_{\mathrm{cap}} \le W^*_{\mathrm{inf}}$. \hfill$\square$
+
+\subsection{Case 2: limited capacities and total unimodularity}
+When each vendor $k\in\mathcal{K}$ has finite capacity $\mathrm{cap}_k \in \mathbb{Z}_{\ge 0}$, players compete for scarce slots. Introducing a binary decision variable $x_{ik} \in \{0,1\}$ for each compatible pair $(i,k)\in E_{\mathrm{comp}}$ (where $x_{ik}=1$ iff player $i$ is assigned to vendor $k$), social welfare maximization is the maximum-weight bipartite $b$-matching integer linear program:
+\begin{align}
+ \max_{x}\quad & \sum_{(i,k)\in E_{\mathrm{comp}}} u_{ik}\,x_{ik} \label{eq:agt-ilp-obj}\\
+ \text{s.t.}\quad & \sum_{k : (i,k)\in E_{\mathrm{comp}}} x_{ik} \le 1, && \forall\, i\in S, \label{eq:agt-ilp-player}\\
+ & \sum_{i : (i,k)\in E_{\mathrm{comp}}} x_{ik} \le \mathrm{cap}_k, && \forall\, k\in\mathcal{K}, \label{eq:agt-ilp-vendor}\\
+ & x_{ik} \in \{0,1\}, && \forall\, (i,k)\in E_{\mathrm{comp}}. \label{eq:agt-ilp-bin}
+\end{align}
+Note that inequality~\eqref{eq:agt-ilp-player} naturally allows any player to remain unmatched ($\sum_k x_{ik} = 0$), which automatically excludes negative-utility pairs $(i,k)$ with $u_{ik} < 0$ at optimality.
+
+Let $A \in \{0,1\}^{(|S|+K)\times |E_{\mathrm{comp}}|}$ denote the constraint matrix of~\eqref{eq:agt-ilp-player}--\eqref{eq:agt-ilp-vendor} and $d = (1,\dots,1,\mathrm{cap}_1,\dots,\mathrm{cap}_K)^\top \in \mathbb{Z}_{\ge 0}^{|S|+K}$ the right-hand side vector.
+
+\textbf{Theorem 1 (total unimodularity and exact LP relaxation).}
+\textit{The constraint matrix $A$ of the capacitated vendor-assignment problem~\eqref{eq:agt-ilp-obj}--\eqref{eq:agt-ilp-bin} is totally unimodular (TU). Consequently, replacing the integrality constraint~\eqref{eq:agt-ilp-bin} by the continuous relaxation $0 \le x_{ik} \le 1$ yields a polytope whose vertices are all integral, so the LP relaxation achieves the exact optimal integer social welfare.}
+
+\textit{Proof.} Matrix $A$ is the vertex--edge incidence matrix of the bipartite graph $H = (S \cup \mathcal{K}, E_{\mathrm{comp}})$: every column corresponding to an edge $(i,k)\in E_{\mathrm{comp}}$ has exactly two nonzero entries, both equal to $+1$, one in row $i\in S$ and one in row $k\in\mathcal{K}$. By the Ghouila-Houri characterization of totally unimodular matrices, a $\{0,\pm 1\}$-matrix is TU if and only if for every subset of rows $R$, there exists a bipartition $R = R_1 \cup R_2$ such that the difference of the row sums in $R_1$ and $R_2$ lies in $\{-1, 0, +1\}$ in every column. For any subset $R \subseteq S\cup\mathcal{K}$, choose $R_1 = R\cap S$ and $R_2 = R\cap\mathcal{K}$. Each column $(i,k)$ has at most one $+1$ in $R_1$ and at most one $+1$ in $R_2$, so its signed sum $\sum_{r\in R_1} A_{r,(i,k)} - \sum_{r\in R_2} A_{r,(i,k)}$ belongs to $\{-1,0,+1\}$. Hence $A$ is totally unimodular. Because $A$ is TU and both the right-hand side $d$ and the variable bounds $0,1$ are integral, the Hoffman--Kruskal theorem guarantees that every extreme point of $\{x : Ax \le d,\, 0 \le x \le 1\}$ is integral. \hfill$\square$
+
+\agtPreviewBreak
+\subsection{Exact algorithmic reductions}
+Theorem~1 implies that Case~2 is solvable in polynomial time. In \texttt{src/secset/matching/solvers.py}, we implement three independent exact solvers to cross-validate optimality and measure computational trade-offs:
+
+\begin{enumerate}
+\item \textbf{Hungarian algorithm with dummy columns (\texttt{solve\_hungarian}).}
+Each vendor $k$ with $\mathrm{cap}_k > 0$ is expanded into $\mathrm{cap}_k$ unit-capacity slot columns, yielding $M_{\mathrm{slots}} = \sum_{k=1}^K \mathrm{cap}_k$ real columns. Because \texttt{scipy.optimize.linear\_sum\_assignment} forces every row to be matched to a column, naively setting incompatible entries to $0$ is valid \emph{only} when all compatible utilities are nonnegative; it fails under negative quasilinear utilities (where an incompatible cell at $0$ would beat a negative compatible cell or vice versa without allowing a free opt-out). To handle arbitrary signs safely, we append $|S|$ dummy ``unmatched'' columns with utility $0.0$ and assign a large negative penalty $-M$ (with $M = \max(0, -\min U) + 10^6$) to all incompatible entries. Maximizing the resulting $|S|\times(M_{\mathrm{slots}} + |S|)$ matrix guarantees that no player is ever assigned to an incompatible or negative-utility vendor.
+
+\item \textbf{Minimum-cost flow reduction (\texttt{solve\_min\_cost\_flow}).}
+We construct a directed network with a source node $s$ of demand $-|S|$ and a sink node $t$ of demand $+|S|$. For each player $i\in S$, an arc $(s,i)$ has capacity $1$ and cost $0$; for each compatible pair $(i,k)\in E_{\mathrm{comp}}$, an arc $(i,k)$ has capacity $1$ and scaled integer cost $c_{ik} = -\mathrm{round}(u_{ik}\cdot \text{scale})$ (default $\text{scale}=10^6$, as \texttt{nx.min\_cost\_flow} requires exact integer weights); for each vendor $k$ with $\mathrm{cap}_k > 0$, an arc $(k,t)$ has capacity $\mathrm{cap}_k$ and cost $0$. Finally, a direct bypass arc $(s,t)$ of capacity $|S|$ and cost $0$ absorbs unmatched players (including any player whose compatible vendors all yield negative utility).
+
+\item \textbf{Integer / linear programming (\texttt{solve\_ilp\_matching}).}
+Directly encodes~\eqref{eq:agt-ilp-obj}--\eqref{eq:agt-ilp-bin} in PuLP (with automatic fallback to SciPy's HiGHS MILP solver on platforms where PuLP's bundled CBC binary is unavailable). Setting \texttt{continuous=True} solves the LP relaxation and checks integrality of all variables, providing a direct empirical verification of Theorem~1.
+\end{enumerate}
+
+\subsection{Private budgets, quasilinear utility, and connection to VCG}
+In the baseline planner model above, player budgets $b_i$ are assumed known and vendor prices $p_k$ are fixed posted prices. If instead players hold \emph{private} information—for example, a private valuation parameter $\theta_i$ or private willingness to pay—strategic agents could misreport their parameters to obtain a better vendor.
+
+The quasilinear formulation~\eqref{eq:agt-u-ql} provides the bridge to truthful mechanism design. Writing a player's valuation for vendor $k$ as $v_i(k) = \theta_i q_k$ (for $p_k \le b_i$, or $-\infty$ otherwise) and letting $t_i \in \mathbb{R}$ denote a monetary transfer paid by player $i$, the agent's utility takes the standard quasilinear form $v_i(k) - t_i$. Under this assumption, the \textbf{Vickrey--Clarke--Groves (VCG)} mechanism selects the welfare-maximizing capacitated matching $x^*$ solving~\eqref{eq:agt-ilp-obj}--\eqref{eq:agt-ilp-bin} and charges each matched player $i$ the Clarke pivot payment
+\begin{equation}
+ t_i^{\mathrm{VCG}} = W^*(S\setminus\{i\}) - \sum_{j\in S\setminus\{i\}} v_j\big(x^*(j)\big),
+ \label{eq:agt-vcg}
+\end{equation}
+namely the negative externality imposed by player $i$'s presence on all other players. By the classic VCG theorem, truthful reporting is a dominant strategy (DSIC) and every player achieves nonnegative net utility (individual rationality). Comparing the resulting VCG payments $t_i^{\mathrm{VCG}}$ against the vendors' posted list prices $p_k$ naturally motivates the mechanism-design extension explored in the project.
+
+\subsection{Verification summary}
+All four solvers and the instance generator are verified by the automated test suite \texttt{tests/test\_matching.py} (unit tests and Hypothesis property-based tests). Across randomized instances spanning all three utility functions—including negative and mixed-sign quasilinear utilities, zero capacities, fully incompatible instances, empty player sets, and end-to-end covers produced by Part~1—\texttt{solve\_hungarian}, \texttt{solve\_min\_cost\_flow}, \texttt{solve\_ilp\_matching}, and its continuous LP relaxation agree on optimal social welfare within $10^{-5}$, satisfy all budget and capacity invariants, confirm $W^*_{\mathrm{inf}} \ge W^*_{\mathrm{cap}}$, and produce $100\%$ integral LP solutions in accordance with Theorem~1.
