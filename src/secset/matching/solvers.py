@@ -129,36 +129,59 @@ def solve_ilp_matching(instance: VendorInstance, utilities: np.ndarray, compatib
         "capacity_ratio": instance.capacity_ratio
     }
 
-    cat = pulp.LpContinuous if continuous else pulp.LpBinary
-    x = {}
-    for i in range(instance.num_players):
-        for k in range(instance.num_vendors):
-            if compatible[i, k]:
-                x[(i, k)] = pulp.LpVariable(f"x_{i}_{k}", lowBound=0, upBound=1, cat=cat)
+    pairs = [
+        (i, k)
+        for i in range(instance.num_players)
+        for k in range(instance.num_vendors)
+        if compatible[i, k]
+    ]
 
-    if instance.num_players == 0 or not x:
-        return _build_result(instance, utilities, {p: None for p in instance.players}, time.perf_counter() - start, metadata)
+    if instance.num_players == 0 or not pairs:
+        return _build_result(
+            instance,
+            utilities,
+            {p: None for p in instance.players},
+            time.perf_counter() - start,
+            metadata,
+        )
 
-    prob = pulp.LpProblem("vendor_matching", pulp.LpMaximize)
-    prob += pulp.lpSum(float(utilities[i,k]) * var for (i, k), var in x.items())
+    available = pulp.listSolvers(onlyAvailable=True)
+    values: dict[tuple[int, int], float] | None = None
+    status = "Optimal"
+    backend = "scipy_highs"
 
-    for i in range(instance.num_players):
-        row_vars = [x[i, k] for k in range(instance.num_vendors) if (i, k) in x]
-        if row_vars:
-            prob += pulp.lpSum(row_vars) <= 1
+    if available:
+        try:
+            cat = pulp.LpContinuous if continuous else pulp.LpBinary
+            prob = pulp.LpProblem("vendor_matching", pulp.LpMaximize)
+            add_var = getattr(prob, "add_variable", None)
+            if callable(add_var):
+                x = {(i, k): add_var(f"x_{i}_{k}", 0, 1, cat=cat) for i, k in pairs}
+            else:
+                x = {(i, k): pulp.LpVariable(f"x_{i}_{k}", 0, 1, cat=cat) for i, k in pairs}
 
-    for k in range(instance.num_vendors):
-        col_vars = [x[(i, k)] for i in range(instance.num_players) if (i, k) in x]
-        if col_vars:
-            prob += pulp.lpSum(col_vars) <= int(instance.capacities[k])
+            prob += pulp.lpSum(float(utilities[i, k]) * var for (i, k), var in x.items())
 
-    try:
-        prob.solve(pulp.PULP_CBC_CMD(msg=False))
-        values = {(i, k): float(pulp.value(var) or 0.0) for (i, k), var in x.items()}
-        status = pulp.LpStatus[prob.status]
-        backend = "pulp"
-    except (OSError, pulp.PulpSolverError):
-        values, status = _solve_ilp_scipy(instance, utilities, list(x.keys()), continuous)
+            for i in range(instance.num_players):
+                row_vars = [x[(i, k)] for k in range(instance.num_vendors) if (i, k) in x]
+                if row_vars:
+                    prob += pulp.lpSum(row_vars) <= 1
+
+            for k in range(instance.num_vendors):
+                col_vars = [x[(i, k)] for i in range(instance.num_players) if (i, k) in x]
+                if col_vars:
+                    prob += pulp.lpSum(col_vars) <= int(instance.capacities[k])
+
+            pulp_solver = pulp.getSolver(available[0], msg=False)
+            prob.solve(pulp_solver)
+            values = {(i, k): float(pulp.value(var) or 0.0) for (i, k), var in x.items()}
+            status = pulp.LpStatus[prob.status]
+            backend = "pulp"
+        except (OSError, pulp.PulpSolverError, TypeError, AttributeError):
+            values = None
+
+    if values is None:
+        values, status = _solve_ilp_scipy(instance, utilities, pairs, continuous)
         backend = "scipy_highs"
 
     assignment: dict[Any, int | None] = {p: None for p in instance.players}
